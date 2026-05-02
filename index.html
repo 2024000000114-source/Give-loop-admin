@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Give Loop – Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #191b1d;
+  --surface: #202224;
+  --card:    #282b2e;
+  --card2:   #2f3235;
+  --border:  #343739;
+  --text:    #e9eaeb;
+  --muted:   #7e8388;
+  --green:   #3ecf8e;
+  --blue:    #4f8ef7;
+  --yellow:  #f5a623;
+  --red:     #f25f5c;
+  --sidebar-w: 224px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+aside {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; margin-bottom: 32px; padding: 0 4px; }
+.brand-icon {
+  width: 38px; height: 38px;
+  background: var(--green);
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 17px; color: #111; font-weight: 800;
+  flex-shrink: 0;
+}
+.brand-text h1 { font-size: 15px; font-weight: 600; }
+.brand-text p  { font-size: 11px; color: var(--muted); }
+
+nav { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+nav a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 8px;
+  color: var(--muted); text-decoration: none;
+  font-size: 13.5px; font-weight: 500;
+  transition: background .15s, color .15s;
+  cursor: pointer; user-select: none;
+}
+nav a:hover { background: var(--card); color: var(--text); }
+nav a.active { background: var(--card); color: var(--text); }
+
+.sidebar-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  font-size: 11.5px; color: var(--muted); line-height: 1.8;
+  padding-left: 4px;
+}
+
+main {
+  margin-left: var(--sidebar-w);
+  flex: 1; padding: 28px 30px;
+}
+
+.page { display: none; }
+.page.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.page-header {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+.page-header h2 { font-size: 21px; font-weight: 600; }
+
+.live-badge {
+  display: flex; align-items: center; gap: 7px;
+  background: #182b21; border: 1px solid #254d38;
+  color: var(--green); padding: 5px 13px;
+  border-radius: 999px; font-size: 12.5px; font-weight: 500;
+}
+.live-dot {
+  width: 7px; height: 7px;
+  background: var(--green); border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%      { opacity:.4; transform:scale(.7); }
+}
+
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 18px; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 13px; padding: 18px 18px 14px;
+  transition: border-color .2s, transform .15s;
+}
+.stat-card:hover { border-color: #555; transform: translateY(-1px); }
+.stat-label { font-size: 11.5px; color: var(--muted); font-weight: 500; margin-bottom: 8px; letter-spacing:.02em; }
+.stat-value { font-size: 32px; font-weight: 600; font-family: 'DM Mono', monospace; line-height:1; margin-bottom: 12px; }
+.stat-bar { height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.stat-bar-fill { height:100%; border-radius:99px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 13px; overflow: hidden; margin-bottom: 18px;
+}
+.card-header {
+  padding: 16px 20px 13px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-title { font-size: 13px; font-weight: 600; }
+
+.legend-body { padding: 16px 20px; display: flex; gap: 26px; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+.donation-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s; cursor: default;
+}
+.donation-row:last-child { border-bottom: none; }
+.donation-row:hover { background: rgba(255,255,255,.025); }
+.row-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.row-info { flex: 1; }
+.row-name { font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.row-sub  { font-size: 12px; color: var(--muted); }
+
+.time-badge {
+  padding: 3px 11px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 500;
+  font-family: 'DM Mono', monospace; white-space: nowrap;
+}
+.badge-green  { background:#182b21; color:var(--green);  border:1px solid #254d38; }
+.badge-yellow { background:#2b2110; color:var(--yellow); border:1px solid #4d3a18; }
+.badge-red    { background:#2b1818; color:var(--red);    border:1px solid #4d2020; }
+.badge-blue   { background:#172440; color:var(--blue);   border:1px solid #2a4070; }
+
+.btn {
+  padding: 7px 14px; border-radius: 7px;
+  font-size: 12.5px; font-weight: 500; font-family: inherit;
+  border: none; cursor: pointer; transition: opacity .15s, transform .1s;
+  white-space: nowrap;
+}
+.btn:hover { opacity: .85; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--green); color: #111; }
+.btn-ghost   { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+.btn-danger  { background: #3d1a1a; color: var(--red); border: 1px solid #5a2525; }
+.btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+  display: none; place-items: center; z-index: 200;
+}
+.modal-overlay.open { display: grid; animation: fadeIn .15s ease; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px; width: 480px; max-width: 95vw;
+  max-height: 90vh; overflow-y: auto;
+}
+.modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; display: block; letter-spacing:.02em; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 12px;
+  color: var(--text); font-family: inherit; font-size: 13.5px;
+  transition: border-color .15s; outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--green); }
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-select option { background: var(--card); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; font-size: 11.5px; font-weight: 600;
+  color: var(--muted); padding: 10px 20px;
+  border-bottom: 1px solid var(--border); letter-spacing:.04em; text-transform: uppercase;
+}
+td {
+  padding: 13px 20px; font-size: 13.5px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,.02); }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+}
+.pill-green  { background:#182b21; color:var(--green); }
+.pill-yellow { background:#2b2110; color:var(--yellow); }
+.pill-red    { background:#2b1818; color:var(--red); }
+.pill-blue   { background:#172440; color:var(--blue); }
+.pill-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+.toolbar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.search-wrap { position: relative; flex: 1; min-width: 200px; }
+.search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search-input {
+  width: 100%; background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px 8px 34px;
+  color: var(--text); font-family: inherit; font-size: 13px;
+  outline: none; transition: border-color .15s;
+}
+.search-input:focus { border-color: var(--green); }
+.search-input::placeholder { color: var(--muted); }
+
+.ngo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.ngo-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 13px; padding: 20px;
+  transition: border-color .2s, transform .15s;
+}
+.ngo-card:hover { border-color: #555; transform: translateY(-2px); }
+.ngo-card-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+.ngo-avatar {
+  width: 44px; height: 44px; border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 18px; font-weight: 700; flex-shrink: 0; color: #111;
+}
+.ngo-meta { flex: 1; }
+.ngo-name { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.ngo-area { font-size: 12px; color: var(--muted); }
+.ngo-stats { display: flex; gap: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ngo-stat-num { font-size: 18px; font-weight: 600; font-family: 'DM Mono', monospace; }
+.ngo-stat-label { font-size: 11px; color: var(--muted); }
+.ngo-card-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+.toast-wrap {
+  position: fixed; bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px; z-index: 300;
+}
+.toast {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 13px; display: flex; align-items: center; gap: 10px;
+  animation: slideUp .25s ease;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+@keyframes slideUp {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: none; }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <div class="brand-icon">↺</div>
+    <div class="brand-text">
+      <h1>Give Loop</h1>
+      <p>Admin Panel</p>
+    </div>
+  </div>
+  <nav>
+    <a href="#" class="active" onclick="navigate('dashboard',this)">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="#" onclick="navigate('donations',this)">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 3H8v4h8V3z"/><path d="M8 17v4"/><path d="M16 17v4"/></svg>
+      Donations
+      <span id="donation-count-badge" style="margin-left:auto;background:var(--green);color:#111;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;"></span>
+    </a>
+    <a href="#" onclick="navigate('ngos',this)">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      NGOs
+      <span id="ngo-count-badge" style="margin-left:auto;background:var(--blue);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;"></span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">Admin · Today<br>April 29, 2026</div>
+</aside>
+
+<main>
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>Overview</h2>
+      <div class="live-badge"><div class="live-dot"></div> Live</div>
+    </div>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">TOTAL DONATIONS</div>
+        <div class="stat-value" id="s-total">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="sb-total" style="width:0%;background:var(--blue);"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">CLAIMED</div>
+        <div class="stat-value" id="s-claimed">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="sb-claimed" style="width:0%;background:var(--green);"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">FRESH ITEMS</div>
+        <div class="stat-value" id="s-fresh">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="sb-fresh" style="width:0%;background:var(--green);"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">EXPIRED</div>
+        <div class="stat-value" id="s-expired">0</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="sb-expired" style="width:0%;background:var(--red);"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Expiry Color System</span></div>
+      <div class="legend-body">
+        <div class="legend-item"><div class="dot" style="background:var(--green)"></div> Fresh (2h+)</div>
+        <div class="legend-item"><div class="dot" style="background:var(--yellow)"></div> Near Expiry (&lt;2h)</div>
+        <div class="legend-item"><div class="dot" style="background:var(--red)"></div> Expired</div>
+        <div class="legend-item"><div class="dot" style="background:var(--blue)"></div> Claimed</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recent Donations</span>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('donations',document.querySelectorAll('nav a')[1])">View all →</button>
+      </div>
+      <div id="dash-donations-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Registered NGOs</span>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('ngos',document.querySelectorAll('nav a')[2])">View all →</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Organization</th><th>Area</th><th>Claims</th><th>Status</th></tr></thead>
+        <tbody id="dash-ngo-table"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DONATIONS -->
+  <div class="page" id="page-donations">
+    <div class="page-header">
+      <h2>Donations</h2>
+      <button class="btn btn-primary" onclick="openAddDonation()">+ Add Donation</button>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" id="donation-search" placeholder="Search by food or location…" oninput="renderDonations()">
+      </div>
+      <select class="form-select" id="donation-filter" onchange="renderDonations()" style="width:auto;padding:8px 12px;">
+        <option value="all">All Status</option>
+        <option value="fresh">Fresh</option>
+        <option value="near">Near Expiry</option>
+        <option value="expired">Expired</option>
+        <option value="claimed">Claimed</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Food Item</th><th>Donor / Location</th><th>Expiry</th><th>Claimed By</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="donations-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- NGOS -->
+  <div class="page" id="page-ngos">
+    <div class="page-header">
+      <h2>NGOs</h2>
+      <button class="btn btn-primary" onclick="openAddNGO()">+ Add NGO</button>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" id="ngo-search" placeholder="Search NGOs…" oninput="renderNGOs()">
+      </div>
+    </div>
+    <div class="ngo-grid" id="ngo-grid"></div>
+  </div>
+</main>
+
+<!-- Add/Edit Donation Modal -->
+<div class="modal-overlay" id="modal-donation">
+  <div class="modal">
+    <h3 id="donation-modal-title">Add Donation</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">FOOD ITEM *</label>
+        <input class="form-input" id="d-food" placeholder="e.g. Biryani & Curry">
+      </div>
+      <div class="form-group">
+        <label class="form-label">DONOR NAME *</label>
+        <input class="form-input" id="d-donor" placeholder="e.g. Dhaka Garden Rest.">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">LOCATION *</label>
+      <input class="form-input" id="d-location" placeholder="e.g. Gulshan-1">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">QUANTITY</label>
+        <input class="form-input" id="d-qty" placeholder="e.g. 50 portions">
+      </div>
+      <div class="form-group">
+        <label class="form-label">EXPIRES IN (minutes) *</label>
+        <input class="form-input" id="d-expiry" type="number" min="0" placeholder="120">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">NOTES</label>
+      <textarea class="form-textarea" id="d-notes" placeholder="Any additional info…"></textarea>
+    </div>
+    <input type="hidden" id="d-edit-id">
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-donation')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDonation()">Save Donation</button>
+    </div>
+  </div>
+</div>
+
+<!-- Claim Modal -->
+<div class="modal-overlay" id="modal-claim">
+  <div class="modal">
+    <h3>Claim Donation</h3>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:18px;">Assign this donation to an NGO.</p>
+    <div class="form-group">
+      <label class="form-label">SELECT NGO *</label>
+      <select class="form-select" id="claim-ngo-select"></select>
+    </div>
+    <input type="hidden" id="claim-donation-id">
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-claim')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmClaim()">Confirm Claim</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit NGO Modal -->
+<div class="modal-overlay" id="modal-ngo">
+  <div class="modal">
+    <h3 id="ngo-modal-title">Add NGO</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">ORGANIZATION NAME *</label>
+        <input class="form-input" id="n-name" placeholder="e.g. Feed Dhaka">
+      </div>
+      <div class="form-group">
+        <label class="form-label">CONTACT PERSON *</label>
+        <input class="form-input" id="n-contact" placeholder="e.g. Rahim Ahmed">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">PHONE *</label>
+        <input class="form-input" id="n-phone" placeholder="01XXXXXXXXX">
+      </div>
+      <div class="form-group">
+        <label class="form-label">EMAIL</label>
+        <input class="form-input" id="n-email" type="email" placeholder="info@ngo.org">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">AREA / ZONE *</label>
+      <input class="form-input" id="n-area" placeholder="e.g. Mirpur, Dhaka">
+    </div>
+    <div class="form-group">
+      <label class="form-label">DESCRIPTION</label>
+      <textarea class="form-textarea" id="n-desc" placeholder="Brief description…"></textarea>
+    </div>
+    <input type="hidden" id="n-edit-id">
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-ngo')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNGO()">Save NGO</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+let donations = [
+  { id:1, food:'Biryani & Curry',       donor:'Dhaka Garden Restaurant', location:'Gulshan-1',    qty:'80 portions', expiryMin:120, notes:'',                claimedBy:null,        createdAt:Date.now()-3600000 },
+  { id:2, food:'Mixed Rice, Daal',      donor:'Royal Banquet Hall',      location:'Dhanmondi',    qty:'40 portions', expiryMin:45,  notes:'',                claimedBy:null,        createdAt:Date.now()-1800000 },
+  { id:3, food:'Sandwiches & Snacks',   donor:'Pathao HQ Cafeteria',     location:'Mohakhali',    qty:'30 boxes',    expiryMin:-10, notes:'',                claimedBy:null,        createdAt:Date.now()-7200000 },
+  { id:4, food:'Continental Breakfast', donor:'Le Meridian Hotel',       location:'Airport Road', qty:'60 plates',   expiryMin:240, notes:'',                claimedBy:'Feed Dhaka',createdAt:Date.now()-900000  },
+  { id:5, food:'Iftar Platter',         donor:'Bashundhara City Mall',   location:'Panthapath',   qty:'100 sets',    expiryMin:90,  notes:'Halal certified', claimedBy:null,        createdAt:Date.now()-600000  },
+];
+
+let ngos = [
+  { id:1, name:'Feed Dhaka',           contact:'Rahim Ahmed',   phone:'01711-234567', email:'info@feeddhaka.org', area:'Mirpur, Dhaka',      desc:'Distributes surplus food to slum communities.', color:'#3ecf8e' },
+  { id:2, name:'Hunger Free BD',       contact:'Salma Khatun',  phone:'01822-345678', email:'hello@hfbd.org',     area:'Old Dhaka',           desc:'Fighting hunger since 2015 in Old Dhaka areas.', color:'#4f8ef7' },
+  { id:3, name:'Amar Shohorer Manus',  contact:'Karim Hossain', phone:'01933-456789', email:'contact@asm.ngo',    area:'Mohammadpur, Dhaka',  desc:'Community kitchen serving 200+ daily meals.',   color:'#f5a623' },
+  { id:4, name:'Khawa Dao Foundation', contact:'Nadia Islam',   phone:'01644-567890', email:'nadia@khawadao.org', area:'Uttara, Dhaka',       desc:'Food rescue & redistribution network.',          color:'#f25f5c' },
+];
+
+let donationIdCounter = 6, ngoIdCounter = 5;
+const avatarColors = ['#3ecf8e','#4f8ef7','#f5a623','#f25f5c','#a78bfa','#22d3ee'];
+
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'donations') renderDonations();
+  if (page === 'ngos') renderNGOs();
+}
+
+function getStatus(d) {
+  if (d.claimedBy) return 'claimed';
+  if (d.expiryMin <= 0) return 'expired';
+  if (d.expiryMin < 120) return 'near';
+  return 'fresh';
+}
+
+function statusPill(d) {
+  const s = getStatus(d);
+  const map = { fresh:['pill-green','● Fresh'], near:['pill-yellow','● Near Expiry'], expired:['pill-red','● Expired'], claimed:['pill-blue','● Claimed'] };
+  return `<span class="pill ${map[s][0]}">${map[s][1]}</span>`;
+}
+
+function dotColor(d) {
+  return { fresh:'var(--green)', near:'var(--yellow)', expired:'var(--red)', claimed:'var(--blue)' }[getStatus(d)];
+}
+
+function timeBadge(d) {
+  const s = getStatus(d);
+  if (s==='expired') return `<span class="time-badge badge-red">Expired</span>`;
+  if (s==='claimed') return `<span class="time-badge badge-blue">Claimed</span>`;
+  if (d.expiryMin >= 60) return `<span class="time-badge badge-green">${Math.round(d.expiryMin/60)}h left</span>`;
+  return `<span class="time-badge badge-yellow">${d.expiryMin} min left</span>`;
+}
+
+function renderDashboard() {
+  const total   = donations.length;
+  const claimed = donations.filter(d=>getStatus(d)==='claimed').length;
+  const fresh   = donations.filter(d=>getStatus(d)==='fresh').length;
+  const expired = donations.filter(d=>getStatus(d)==='expired').length;
+  document.getElementById('s-total').textContent   = total;
+  document.getElementById('s-claimed').textContent = claimed;
+  document.getElementById('s-fresh').textContent   = fresh;
+  document.getElementById('s-expired').textContent = expired;
+  setTimeout(()=>{
+    document.getElementById('sb-total').style.width   = '100%';
+    document.getElementById('sb-claimed').style.width = total ? (claimed/total*100)+'%' : '0%';
+    document.getElementById('sb-fresh').style.width   = total ? (fresh/total*100)+'%' : '0%';
+    document.getElementById('sb-expired').style.width = total ? (expired/total*100)+'%' : '0%';
+  }, 80);
+  const recent = [...donations].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+  const dl = document.getElementById('dash-donations-list');
+  dl.innerHTML = recent.length ? recent.map(d=>`
+    <div class="donation-row">
+      <div class="row-dot" style="background:${dotColor(d)}"></div>
+      <div class="row-info"><div class="row-name">${d.food}</div><div class="row-sub">${d.donor} · ${d.location}</div></div>
+      ${timeBadge(d)}
+    </div>`).join('') : `<div style="text-align:center;padding:32px;color:var(--muted)">No donations yet.</div>`;
+  const nt = document.getElementById('dash-ngo-table');
+  nt.innerHTML = ngos.length ? ngos.slice(0,4).map(n=>{
+    const c = donations.filter(d=>d.claimedBy===n.name).length;
+    return `<tr><td><strong>${n.name}</strong></td><td style="color:var(--muted)">${n.area}</td><td style="font-family:'DM Mono',monospace">${c}</td><td><span class="pill pill-green"><span class="pill-dot"></span>Active</span></td></tr>`;
+  }).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">No NGOs registered.</td></tr>`;
+  updateBadges();
+}
+
+function renderDonations() {
+  const q = (document.getElementById('donation-search').value||'').toLowerCase();
+  const f = document.getElementById('donation-filter').value;
+  let list = donations.filter(d=>{
+    const match = d.food.toLowerCase().includes(q)||d.location.toLowerCase().includes(q)||d.donor.toLowerCase().includes(q);
+    const statusOk = f==='all'||getStatus(d)===f;
+    return match && statusOk;
+  }).sort((a,b)=>b.createdAt-a.createdAt);
+  const tb = document.getElementById('donations-table-body');
+  tb.innerHTML = list.length ? list.map(d=>`
+    <tr>
+      <td><strong>${d.food}</strong>${d.qty?`<br><span style="font-size:11.5px;color:var(--muted)">${d.qty}</span>`:''}</td>
+      <td>${d.donor}<br><span style="font-size:11.5px;color:var(--muted)">${d.location}</span></td>
+      <td>${timeBadge(d)}</td>
+      <td>${d.claimedBy?`<span style="color:var(--blue)">${d.claimedBy}</span>`:`<span style="color:var(--muted)">—</span>`}</td>
+      <td>${statusPill(d)}</td>
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${getStatus(d)!=='claimed'&&getStatus(d)!=='expired'?`<button class="btn btn-ghost btn-sm" onclick="openClaim(${d.id})">Claim</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="editDonation(${d.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteDonation(${d.id})">Delete</button>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px">No donations found.</td></tr>`;
+}
+
+function openAddDonation() {
+  document.getElementById('donation-modal-title').textContent = 'Add Donation';
+  ['d-food','d-donor','d-location','d-qty','d-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('d-expiry').value = '';
+  document.getElementById('d-edit-id').value = '';
+  openModal('modal-donation');
+}
+
+function editDonation(id) {
+  const d = donations.find(x=>x.id===id); if(!d) return;
+  document.getElementById('donation-modal-title').textContent = 'Edit Donation';
+  document.getElementById('d-food').value=d.food; document.getElementById('d-donor').value=d.donor;
+  document.getElementById('d-location').value=d.location; document.getElementById('d-qty').value=d.qty||'';
+  document.getElementById('d-expiry').value=d.expiryMin; document.getElementById('d-notes').value=d.notes||'';
+  document.getElementById('d-edit-id').value=id;
+  openModal('modal-donation');
+}
+
+function saveDonation() {
+  const food=document.getElementById('d-food').value.trim();
+  const donor=document.getElementById('d-donor').value.trim();
+  const location=document.getElementById('d-location').value.trim();
+  const expiryMin=parseInt(document.getElementById('d-expiry').value);
+  if(!food||!donor||!location||isNaN(expiryMin)){showToast('⚠️ Please fill required fields.');return;}
+  const editId=document.getElementById('d-edit-id').value;
+  if(editId){
+    const d=donations.find(x=>x.id==editId);
+    d.food=food;d.donor=donor;d.location=location;
+    d.qty=document.getElementById('d-qty').value.trim();
+    d.expiryMin=expiryMin;d.notes=document.getElementById('d-notes').value.trim();
+    showToast('✅ Donation updated!');
+  } else {
+    donations.push({id:donationIdCounter++,food,donor,location,
+      qty:document.getElementById('d-qty').value.trim(),
+      expiryMin,notes:document.getElementById('d-notes').value.trim(),
+      claimedBy:null,createdAt:Date.now()});
+    showToast('✅ Donation added!');
+  }
+  closeModal('modal-donation'); renderDonations(); updateBadges();
+}
+
+function deleteDonation(id){
+  donations=donations.filter(x=>x.id!==id);
+  renderDonations(); updateBadges(); showToast('🗑️ Donation removed.');
+}
+
+function openClaim(id){
+  document.getElementById('claim-donation-id').value=id;
+  const sel=document.getElementById('claim-ngo-select');
+  sel.innerHTML=ngos.map(n=>`<option value="${n.name}">${n.name} (${n.area})</option>`).join('');
+  openModal('modal-claim');
+}
+
+function confirmClaim(){
+  const id=parseInt(document.getElementById('claim-donation-id').value);
+  const ngoName=document.getElementById('claim-ngo-select').value;
+  const d=donations.find(x=>x.id===id); if(d) d.claimedBy=ngoName;
+  closeModal('modal-claim'); renderDonations(); updateBadges();
+  showToast('✅ Claimed by '+ngoName+'!');
+}
+
+function renderNGOs(){
+  const q=(document.getElementById('ngo-search').value||'').toLowerCase();
+  const list=ngos.filter(n=>n.name.toLowerCase().includes(q)||n.area.toLowerCase().includes(q)||n.contact.toLowerCase().includes(q));
+  const grid=document.getElementById('ngo-grid');
+  grid.innerHTML=list.length?list.map(n=>{
+    const claims=donations.filter(d=>d.claimedBy===n.name).length;
+    const initials=n.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    return `<div class="ngo-card">
+      <div class="ngo-card-head">
+        <div class="ngo-avatar" style="background:${n.color}">${initials}</div>
+        <div class="ngo-meta"><div class="ngo-name">${n.name}</div><div class="ngo-area">📍 ${n.area}</div></div>
+        <span class="pill pill-green" style="margin-left:auto;align-self:flex-start"><span class="pill-dot"></span>Active</span>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">${n.desc||'—'}</p>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">👤 ${n.contact} &nbsp;·&nbsp; 📞 ${n.phone}${n.email?`<br>✉️ ${n.email}`:''}</div>
+      <div class="ngo-stats">
+        <div class="ngo-stat-item"><div class="ngo-stat-num" style="color:var(--blue)">${claims}</div><div class="ngo-stat-label">Claims</div></div>
+        <div class="ngo-stat-item"><div class="ngo-stat-num" style="color:var(--green)">✓</div><div class="ngo-stat-label">Verified</div></div>
+      </div>
+      <div class="ngo-card-actions">
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="editNGO(${n.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteNGO(${n.id})">Delete</button>
+      </div>
+    </div>`;
+  }).join(''):`<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--muted)">No NGOs found.</div>`;
+}
+
+function openAddNGO(){
+  document.getElementById('ngo-modal-title').textContent='Add NGO';
+  ['n-name','n-contact','n-phone','n-email','n-area','n-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('n-edit-id').value='';
+  openModal('modal-ngo');
+}
+
+function editNGO(id){
+  const n=ngos.find(x=>x.id===id); if(!n) return;
+  document.getElementById('ngo-modal-title').textContent='Edit NGO';
+  document.getElementById('n-name').value=n.name; document.getElementById('n-contact').value=n.contact;
+  document.getElementById('n-phone').value=n.phone; document.getElementById('n-email').value=n.email||'';
+  document.getElementById('n-area').value=n.area; document.getElementById('n-desc').value=n.desc||'';
+  document.getElementById('n-edit-id').value=id;
+  openModal('modal-ngo');
+}
+
+function saveNGO(){
+  const name=document.getElementById('n-name').value.trim();
+  const contact=document.getElementById('n-contact').value.trim();
+  const phone=document.getElementById('n-phone').value.trim();
+  const area=document.getElementById('n-area').value.trim();
+  if(!name||!contact||!phone||!area){showToast('⚠️ Please fill required fields.');return;}
+  const editId=document.getElementById('n-edit-id').value;
+  if(editId){
+    const n=ngos.find(x=>x.id==editId);
+    n.name=name;n.contact=contact;n.phone=phone;
+    n.email=document.getElementById('n-email').value.trim();
+    n.area=area;n.desc=document.getElementById('n-desc').value.trim();
+    showToast('✅ NGO updated!');
+  } else {
+    ngos.push({id:ngoIdCounter++,name,contact,phone,
+      email:document.getElementById('n-email').value.trim(),
+      area,desc:document.getElementById('n-desc').value.trim(),
+      color:avatarColors[ngos.length%avatarColors.length]});
+    showToast('✅ NGO added!');
+  }
+  closeModal('modal-ngo'); renderNGOs(); updateBadges();
+}
+
+function deleteNGO(id){
+  ngos=ngos.filter(x=>x.id!==id);
+  renderNGOs(); updateBadges(); showToast('🗑️ NGO removed.');
+}
+
+function updateBadges(){
+  document.getElementById('donation-count-badge').textContent=donations.length;
+  document.getElementById('ngo-count-badge').textContent=ngos.length;
+}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+function showToast(msg,dur=3000){
+  const w=document.getElementById('toast-wrap');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<span>${msg}</span>`;
+  w.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(8px)';t.style.transition='.3s';setTimeout(()=>t.remove(),300);},dur);
+}
+
+renderDashboard();
+updateBadges();
+</script>
+</body>
+</html>
